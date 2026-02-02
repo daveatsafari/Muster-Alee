@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="de" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Muster Alee | Villa Serenity</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Lato:wght@300;400;700&family=Playfair+Display:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+    <style>
+        :root {
+            --color-canvas: #F4F3EF;
+            --color-charcoal: #1C1C1C;
+            --color-gold: #B89B72;
+            --color-stone: #8C8C8C;
+        }
+
+        body {
+            background-color: var(--color-canvas);
+            color: var(--color-charcoal);
+            font-family: 'Lato', sans-serif;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, .font-serif {
+            font-family: 'Cinzel', serif;
+        }
+        
+        .font-editorial {
+            font-family: 'Playfair Display', serif;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--color-canvas);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #d1d1d1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--color-gold);
+        }
+
+        /* Utility for revealing text */
+        .reveal-text {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 1s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .reveal-text.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Image hover zoom container */
+        .img-zoom-container {
+            overflow: hidden;
+        }
+        .img-zoom-container img {
+            transition: transform 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        .img-zoom-container:hover img {
+            transform: scale(1.05);
+        }
+
+        /* Grain texture overlay */
+        .grain-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.04;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* Gold Divider */
+        .divider-gold {
+            width: 60px;
+            height: 1px;
+            background-color: var(--color-gold);
+            margin: 2rem auto;
+        }
+
+        /* Navigation Dots */
+        .nav-dot {
+            width: 6px;
+            height: 6px;
+            background-color: rgba(28, 28, 28, 0.2);
+            border-radius: 50%;
+            transition: all 0.3s ease;
+        }
+        .nav-dot.active {
+            background-color: var(--color-gold);
+            transform: scale(1.5);
+        }
+
+        /* Loader */
+        #loader {
+            position: fixed;
+            inset: 0;
+            background: var(--color-canvas);
+            z-index: 10000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.8s ease;
+        }
+
+        /* Map Styles */
+        .map-container {
+            position: relative;
+            background: #E8E6E1;
+            border-radius: 2px;
+        }
+        
+        .map-park {
+            fill: #C5D5CB;
+        }
+        
+        .map-water {
+            fill: #B8D4E3;
+        }
+        
+        .map-street {
+            stroke: #FFFFFF;
+            stroke-width: 3;
+            fill: none;
+        }
+        
+        .map-building {
+            fill: #D4CFC4;
+        }
+        
+        .map-highlight {
+            fill: #B89B72;
+            opacity: 0.8;
+        }
+        
+        .map-label {
+            font-family: 'Lato', sans-serif;
+            font-size: 8px;
+            fill: #666;
+        }
+        
+        .map-marker {
+            fill: #B89B72;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+        }
+
+        /* Floor Plan Styles */
+        .floor-plan-room {
+            fill: #F4F3EF;
+            stroke: #1C1C1C;
+            stroke-width: 2;
+        }
+        
+        .floor-plan-wall {
+            stroke: #1C1C1C;
+            stroke-width: 4;
+            fill: none;
+        }
+        
+        .floor-plan-window {
+            stroke: #B89B72;
+            stroke-width: 3;
+            fill: none;
+        }
+        
+        .floor-plan-label {
+            font-family: 'Lato', sans-serif;
+            font-size: 10px;
+            fill: #1C1C1C;
+            font-weight: 300;
+        }
+        
+        .floor-plan-dimension {
+            stroke: #8C8C8C;
+            stroke-width: 1;
+            marker-end: url(#arrowhead);
+            marker-start: url(#arrowhead);
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-[#B89B72] selection:text-white">
+
+    <!-- Grain Texture -->
+    <div class="grain-overlay"></div>
+
+    <!-- Loader -->
+    <div id="loader">
+        <div class="text-center">
+            <h1 class="text-3xl tracking-[0.3em] text-[#1C1C1C] animate-pulse">MUSTER ALEE</h1>
+        </div>
+    </div>
+
+    <!-- Navigation (Minimal) -->
+    <nav class="fixed top-0 left-0 w-full p-8 z-50 flex justify-between items-start mix-blend-difference text-[#F4F3EF] pointer-events-none">
+        <div class="text-xs tracking-[0.2em] uppercase font-bold opacity-80 pointer-events-auto cursor-pointer hover:text-[#B89B72] transition-colors">
+            Muster Alee
+        </div>
+        <div class="text-xs tracking-[0.2em] uppercase font-bold opacity-80 pointer-events-auto cursor-pointer hover:text-[#B89B72] transition-colors">
+            Exklusives Angebot
+        </div>
+    </nav>
+
+    <!-- Side Navigation (Dots) -->
+    <div class="fixed right-8 top-1/2 transform -translate-y-1/2 z-50 flex flex-col gap-4 hidden md:flex">
+        <a href="#cover" class="nav-dot active" data-target="cover"></a>
+        <a href="#philosophy" class="nav-dot" data-target="philosophy"></a>
+        <a href="#location" class="nav-dot" data-target="location"></a>
+        <a href="#neighborhood" class="nav-dot" data-target="neighborhood"></a>
+        <a href="#pillars" class="nav-dot" data-target="pillars"></a>
+        <a href="#groundfloor" class="nav-dot" data-target="groundfloor"></a>
+        <a href="#upperfloor" class="nav-dot" data-target="upperfloor"></a>
+        <a href="#details" class="nav-dot" data-target="details"></a>
+        <a href="#materials" class="nav-dot" data-target="materials"></a>
+        <a href="#lifestyle" class="nav-dot" data-target="lifestyle"></a>
+        <a href="#garden" class="nav-dot" data-target="garden"></a>
+        <a href="#architect" class="nav-dot" data-target="architect"></a>
+        <a href="#contact" class="nav-dot" data-target="contact"></a>
+    </div>
+
+    <!-- SECTION 1: COVER (Pattern Interruption) -->
+    <section id="cover" class="relative h-screen w-full overflow-hidden flex items-center justify-center">
+        <div class="absolute inset-0 z-0 img-zoom-container">
+            <img src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?q=80&w=2053&auto=format&fit=crop" 
+                 alt="Muster Alee Außenansicht" 
+                 class="w-full h-full object-cover brightness-[0.85] scale-110" 
+                 id="hero-image">
+        </div>
+        <div class="relative z-10 text-center text-[#F4F3EF] px-4">
+            <p class="text-xs md:text-sm tracking-[0.4em] uppercase mb-6 opacity-0 animate-fade-in-up" style="animation-delay: 0.5s; animation-fill-mode: forwards;">Villa Serenity</p>
+            <h1 class="text-5xl md:text-8xl font-serif tracking-wider mb-6 opacity-0 animate-fade-in-up" style="animation-delay: 0.8s; animation-fill-mode: forwards;">
+                MUSTER ALEE
+            </h1>
+            <div class="h-[1px] w-24 bg-[#B89B72] mx-auto mb-6 opacity-0 animate-fade-in-up" style="animation-delay: 1.1s; animation-fill-mode: forwards;"></div>
+            <p class="font-editorial italic text-lg md:text-2xl font-light opacity-0 animate-fade-in-up" style="animation-delay: 1.4s; animation-fill-mode: forwards;">
+                Architektur geformt von Licht, Proportion und Ruhe.
+            </p>
+        </div>
+        <div class="absolute bottom-10 left-1/2 transform -translate-x-1/2 text-[#F4F3EF] flex flex-col items-center gap-2 opacity-70 animate-bounce">
+            <span class="text-[10px] tracking-[0.2em] uppercase">Scrollen</span>
+            <svg width="1" height="40" viewBox="0 0 1 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <line x1="0.5" y1="0" x2="0.5" y2="40" stroke="currentColor" stroke-opacity="0.5"/>
+                <line x1="0.5" y1="0" x2="0.5" y2="20" stroke="currentColor"/>
+            </svg>
+        </div>
+    </section>
+
+    <!-- SECTION 2: PHILOSOPHY -->
+    <section id="philosophy" class="min-h-screen w-full flex items-center py-20 md:py-0 bg-[#F4F3EF]">
+        <div class="container mx-auto px-6 md:px-12 grid grid-cols-1 md:grid-cols-2 gap-16 items-center">
+            <div class="order-2 md:order-1 max-w-lg mx-auto md:mx-0">
+                <div class="reveal-text">
+                    <h2 class="text-3xl md:text-4xl mb-8 leading-tight text-[#1C1C1C]">
+                        Eine städtische Oase<br>
+                        <span class="text-[#B89B72] italic font-editorial font-normal">im Herzen der Stadt.</span>
+                    </h2>
+                </div>
+                <div class="reveal-text" style="transition-delay: 0.1s;">
+                    <p class="text-[#8C8C8C] leading-relaxed mb-6 font-light text-lg">
+                        Muster Alee wurde nicht entworfen, um die Skyline zu dominieren, sondern um einen Zufluchtsort davon zu bieten. Hier trifft brutalistischer Beton auf zartes botanisches Leben. Die Architektur dient als stiller Wächter Ihrer Privatsphäre, während die Innenräume mit einer Leichtigkeit atmen, die die urbane Dichte draußen Lügen straft.
+                    </p>
+                </div>
+                <div class="reveal-text" style="transition-delay: 0.2s;">
+                    <p class="text-[#1C1C1C] font-medium italic font-editorial text-xl border-l-2 border-[#B89B72] pl-6 my-8">
+                        "Wahrer Luxus ist nicht der Überfluss an Dingen, sondern die Qualität des Raumes zwischen ihnen."
+                    </p>
+                </div>
+                <div class="reveal-text" style="transition-delay: 0.3s;">
+                    <div class="flex items-center gap-4 mt-8">
+                        <span class="text-xs font-bold tracking-[0.2em] text-[#B89B72] uppercase">Berlin, DE</span>
+                        <div class="h-[1px] w-12 bg-[#1C1C1C] opacity-20"></div>
+                        <span class="text-xs font-bold tracking-[0.2em] text-[#8C8C8C] uppercase">2024</span>
+                    </div>
+                </div>
+            </div>
+            <div class="order-1 md:order-2 h-[60vh] w-full reveal-text">
+                <div class="w-full h-full overflow-hidden relative">
+                    <img src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=2070&auto=format&fit=crop" 
+                         alt="Innenlicht" 
+                         class="w-full h-full object-cover">
+                    <div class="absolute inset-0 bg-[#B89B72] mix-blend-multiply opacity-10"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 3: LOCATION MAP (New) -->
+    <section id="location" class="min-h-screen w-full flex items-center py-20 bg-[#EAE6DF]">
+        <div class="container mx-auto px-6 md:px-12">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+                <div class="reveal-text">
+                    <h2 class="text-3xl md:text-4xl font-serif mb-6">Die Lage</h2>
+                    <p class="text-[#8C8C8C] font-light leading-relaxed mb-8 text-lg">
+                        Im Herzen von Grunewald, umgeben von historischer Villenarchitektur und dem stillen Grün des nahegelegenen Parks. Eine Adresse, die diskrete Exklusivität verspricht.
+                    </p>
+                    <div class="space-y-4">
+                        <div class="flex items-center gap-4">
+                            <div class="w-2 h-2 rounded-full bg-[#B89B72]"></div>
+                            <span class="text-sm text-[#1C1C1C]">5 Minuten zum Grunewaldsee</span>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <div class="w-2 h-2 rounded-full bg-[#B89B72]"></div>
+                            <span class="text-sm text-[#1C1C1C]">12 Minuten zur Ku'damm</span>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <div class="w-2 h-2 rounded-full bg-[#B89B72]"></div>
+                            <span class="text-sm text-[#1C1C1C]">Direkte Autobahnanbindung</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="reveal-text map-container h-[500px] relative overflow-hidden shadow-2xl">
+                    <svg viewBox="0 0 400 400" class="w-full h-full">
+                        <!-- Parks -->
+                        <rect x="0" y="0" width="150" height="200" class="map-park" opacity="0.6"/>
+                        <text x="75" y="100" text-anchor="middle" class="map-label" style="font-size: 10px;">Grunewald Park</text>
+                        
+                        <!-- Water -->
+                        <ellipse cx="320" cy="80" rx="60" ry="40" class="map-water" opacity="0.5"/>
+                        <text x="320" y="85" text-anchor="middle" class="map-label">Grunewaldsee</text>
+                        
+                        <!-- Streets -->
+                        <line x1="0" y1="250" x2="400" y2="250" class="map-street"/>
+                        <line x1="200" y1="0" x2="200" y2="400" class="map-street"/>
+                        <line x1="0" y1="350" x2="400" y2="320" class="map-street" opacity="0.5"/>
+                        <line x1="100" y1="0" x2="80" y2="400" class="map-street" opacity="0.5"/>
+                        
+                        <!-- Buildings -->
+                        <rect x="220" y="180" width="60" height="40" class="map-building"/>
+                        <rect x="300" y="180" width="50" height="50" class="map-building"/>
+                        <rect x="230" y="280" width="80" height="60" class="map-building"/>
+                        
+                        <!-- Property Highlight -->
+                        <rect x="160" y="220" width="50" height="70" class="map-highlight" rx="2"/>
+                        <text x="185" y="260" text-anchor="middle" class="map-label" fill="white" font-weight="bold">MUSTER ALEE</text>
+                        
+                        <!-- Marker -->
+                        <circle cx="185" cy="235" r="4" fill="white"/>
+                        
+                        <!-- Legend -->
+                        <rect x="20" y="320" width="15" height="15" class="map-highlight" rx="2"/>
+                        <text x="45" y="332" class="map-label" style="font-size: 9px;">Ihre Residenz</text>
+                        
+                        <rect x="20" y="345" width="15" height="15" class="map-park" opacity="0.6"/>
+                        <text x="45" y="357" class="map-label" style="font-size: 9px;">Grünflächen</text>
+                        
+                        <rect x="20" y="370" width="15" height="15" class="map-water" opacity="0.5"/>
+                        <text x="45" y="382" class="map-label" style="font-size: 9px;">Gewässer</text>
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 4: NEIGHBORHOOD (New) -->
+    <section id="neighborhood" class="min-h-screen w-full flex items-center py-20 bg-[#F4F3EF]">
+        <div class="container mx-auto px-6 md:px-12">
+            <div class="text-center mb-16 reveal-text">
+                <h2 class="text-3xl md:text-4xl font-serif mb-4">Das Viertel</h2>
+                <p class="text-[#8C8C8C] font-light max-w-2xl mx-auto">
+                    Grunewald vereint die Ruhe des Vororts mit der Kultur der Metropole. Eine Gegend für diejenigen, die das Beste aus beiden Welten schätzen.
+                </p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
+                <div class="reveal-text bg-white p-8 shadow-sm">
+                    <div class="text-4xl font-serif text-[#B89B72] mb-4">05</div>
+                    <h3 class="text-lg font-serif mb-2">Minuten</h3>
+                    <p class="text-sm text-[#8C8C8C]">Zum nächsten Golfclub</p>
+                </div>
+                <div class="reveal-text bg-white p-8 shadow-sm" style="transition-delay: 0.1s;">
+                    <div class="text-4xl font-serif text-[#B89B72] mb-4">08</div>
+                    <h3 class="text-lg font-serif mb-2">Minuten</h3>
+                    <p class="text-sm text-[#8C8C8C]">Zur Internationalen Schule</p>
+                </div>
+                <div class="reveal-text bg-white p-8 shadow-sm" style="transition-delay: 0.2s;">
+                    <div class="text-4xl font-serif text-[#B89B72] mb-4">12</div>
+                    <h3 class="text-lg font-serif mb-2">Minuten</h3>
+                    <p class="text-sm text-[#8C8C8C]">Zum Kurfürstendamm</p>
+                </div>
+            </div>
+            
+            <div class="reveal-text map-container h-[400px] relative">
+                <svg viewBox="0 0 800 300" class="w-full h-full">
+                    <!-- Main streets -->
+                    <line x1="0" y1="150" x2="800" y2="150" stroke="#D4CFC4" stroke-width="40"/>
+                    <line x1="400" y1="0" x2="400" y2="300" stroke="#D4CFC4" stroke-width="30"/>
+                    
+                    <!-- Property -->
+                    <rect x="360" y="110" width="80" height="80" fill="#B89B72" opacity="0.3" rx="4"/>
+                    <text x="400" y="155" text-anchor="middle" class="map-label" fill="#1C1C1C" font-size="10" font-weight="bold">MUSTER ALEE</text>
+                    
+                    <!-- Landmarks -->
+                    <circle cx="100" cy="150" r="15" fill="#C5D5CB"/>
+                    <text x="100" y="190" text-anchor="middle" class="map-label">Schloss Grunewald</text>
+                    
+                    <circle cx="700" cy="150" r="15" fill="#B8D4E3"/>
+                    <text x="700" y="190" text-anchor="middle" class="map-label">Wannsee</text>
+                    
+                    <circle cx="400" cy="50" r="12" fill="#E8E6E1" stroke="#B89B72" stroke-width="2"/>
+                    <text x="400" y="30" text-anchor="middle" class="map-label">Boutiquen</text>
+                    
+                    <circle cx="400" cy="250" r="12" fill="#E8E6E1" stroke="#B89B72" stroke-width="2"/>
+                    <text x="400" y="285" text-anchor="middle" class="map-label">Gourmet Restaurants</text>
+                    
+                    <circle cx="200" cy="150" r="10" fill="#E8E6E1"/>
+                    <text x="200" y="130" text-anchor="middle" class="map-label">U-Bahn</text>
+                    
+                    <circle cx="600" cy="150" r="10" fill="#E8E6E1"/>
+                    <text x="600" y="130" text-anchor="middle" class="map-label">S-Bahn</text>
+                </svg>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 5: THREE PILLARS -->
+    <section id="pillars" class="py-32 bg-[#EAE6DF]">
+        <div class="container mx-auto px-6 md:px-12">
+            <div class="text-center mb-20 reveal-text">
+                <h2 class="text-sm tracking-[0.3em] uppercase text-[#8C8C8C] mb-4">Die Architektur des Wohnens</h2>
+                <div class="divider-gold"></div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-12 md:gap-8">
+                <div class="group text-center p-8 reveal-text">
+                    <div class="w-16 h-16 mx-auto mb-8 text-[#B89B72] opacity-80 group-hover:scale-110 transition-transform duration-700">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-serif tracking-widest mb-4">PRIVATSPHÄRE</h3>
+                    <p class="text-[#8C8C8C] font-light leading-relaxed text-sm">
+                        Abgeschirmt von der Straße durch reife Eichen und intelligente Landschaftsgestaltung. Die Welt draußen geht weiter, aber hier herrscht Stille.
+                    </p>
+                </div>
+                <div class="group text-center p-8 reveal-text" style="transition-delay: 0.1s;">
+                    <div class="w-16 h-16 mx-auto mb-8 text-[#B89B72] opacity-80 group-hover:scale-110 transition-transform duration-700">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-serif tracking-widest mb-4">FLUSS</h3>
+                    <p class="text-[#8C8C8C] font-light leading-relaxed text-sm">
+                        Eine offene Grundrissgestaltung, die sich jeder Starrheit verweigert. Räume gehen nahtlos von introspektiver Ruhe zu ausgedehntem Zusammensein über.
+                    </p>
+                </div>
+                <div class="group text-center p-8 reveal-text" style="transition-delay: 0.2s;">
+                    <div class="w-16 h-16 mx-auto mb-8 text-[#B89B72] opacity-80 group-hover:scale-110 transition-transform duration-700">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12 6 12 12 16 14"></polyline>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-serif tracking-widest mb-4">VERMÄCHTNIS</h3>
+                    <p class="text-[#8C8C8C] font-light leading-relaxed text-sm">
+                        Erbaut mit Materialien, die dafür bestimmt sind, mit Würde zu altern. Eiche, Messing und Stein, die mit jedem Jahr eine reichere Geschichte erzählen.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 6: GROUND FLOOR PLAN (New) -->
+    <section id="groundfloor" class="min-h-screen w-full flex items-center py-20 bg-[#F4F3EF]">
+        <div class="container mx-auto px-6 md:px-12">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-12">
+                <div class="reveal-text">
+                    <h2 class="text-3xl md:text-4xl font-serif mb-6">Erdgeschoss</h2>
+                    <p class="text-[#8C8C8C] font-light leading-relaxed mb-8">
+                        Das Erdgeschoss öffnet sich zur Gartenseite und schafft eine nahtlose Verbindung zwischen Innen- und Außenbereich. Die offene Küche bildet das Herzstück des hauslichen Lebens.
+                    </p>
+                    <div class="space-y-4 text-sm">
+                        <div class="flex justify-between border-b border-[#EAE6DF] pb-2">
+                            <span class="text-[#8C8C8C]">Wohnzimmer</span>
+                            <span class="font-serif">65 m²</span>
+                        </div>
+                        <div class="flex justify-between border-b border-[#EAE6DF] pb-2">
+                            <span class="text-[#8C8C8C]">Küche & Essen</span>
+                            <span class="font-serif">45 m²</span>
+                        </div>
+                        <div class="flex justify-between border-b border-[#EAE6DF] pb-2">
+                            <span class="text-[#8C8C8C]">Bibliothek</span>
+                            <span class="font-serif">25 m²</span>
+                        </div>
+                        <div class="flex justify-between border-b border-[#EAE6DF] pb-2">
+                            <span class="text-[#8C8C8C]">Gäste WC</span>
+                            <span class="font-serif">8 m²</span>
+                        </div>
+                        <div class="flex justify-between border-b border-[#EAE6DF] pb-2">
+                            <span class="text-[#8C8C8C]">Eingangsbereich</span>
+                            <span class="font-serif">15 m²</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="lg:col-span-2 reveal-text">
+                    <div class="bg-white p-8 shadow-lg">
+                        <svg viewBox="0 0 600 400" class="w-full h-auto">
+                            <defs>
+                                <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                                    <polygon points="0 0, 10 3.5, 0 7" fill="#8C8C8C"/>
+                                </marker>
+                            </defs>
+                            
+                            <!-- Outer walls -->
+                            <rect x="50" y="50" width="500" height="300" class="floor-plan-wall"/>
+                            
+                            <!-- Interior walls -->
+                            <line x1="50" y1="200" x2="350" y2="200" class="floor-plan-wall"/>
+                            <line x1="350" y1="50" x2="350" y2="200" class="floor-plan-wall"/>
+                            <line x1="200" y1="200" x2="200" y2="350" class="floor-plan-wall"/>
+                            <line x1="350" y1="200" x2="350" y2="350" class="floor-plan-wall"/>
+                            <line x1="450" y1="50" x2="450" y2="150" class="floor-plan-wall"/>
+                            
+                            <!-- Windows -->
+                            <line x1="100" y1="50" x2="200" y2="50" class="floor-plan-window"/>
+                            <line x1="250" y1="50" x2="400" y2="50" class="floor-plan-window"/>
+                            <line x1="50" y1="100" x2="50" y2="180" class="floor-plan-window"/>
+                            <line x1="50" y1="250" x2="50" y2="330" class="floor-plan-window"/>
+                            <line x1="200" y1="350" x2="320" y2="350" class="floor-plan-window"/>
+                            
+                            <!-- Doors (arcs) -->
+                            <path d="M 350 150 Q 380 150 380 180" fill="none" stroke="#1C1C1C" stroke-width="1"/>
+                            <path d="M 200 275 Q 230 275 230 305" fill="none" stroke="#1C1C1C" stroke-width="1"/>
+                            <path d="M 275 200 Q 275 230 305 230" fill="none" stroke="#1C1C1C" stroke-width="1"/>
+                            
+                            <!-- Room labels -->
+                            <text x="125" y="125" text-anchor="middle" class="floor-plan-label">Bibliothek</text>
+                            <text x="275" y="125" text-anchor="middle" class="floor-plan-label">Wohnzimmer</text>
+                            <text x="475" y="100" text-anchor="middle" class="floor-plan-label">Gäste WC</text>
+                            <text x="275" y="275" text-anchor="middle" class="floor-plan-label" style="font-size: 12px; font-weight: bold;">Küche & Esszimmer</text>
+                            <text x="125" y="275" text-anchor="middle" class="floor-plan-label">Eingang</text>
+                            
+                            <!-- Dimensions -->
+                            <line x1="50" y1="30" x2="550" y2="30" class="floor-plan-dimension"/>
+                            <text x="300" y="25" text-anchor="middle" class="map-label">18.5 m</text>
+                            
+                            <line x1="30" y1="50" x2="30" y2="350" class="floor-plan-dimension"/>
+                            <text x="20" y="200" text-anchor="middle" class="map-label" transform="rotate(-90 20 200)">12.2 m</text>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 7: UPPER FLOOR PLAN (New) -->
+    <section id="upperfloor" class="min-h-screen w-full flex items-center py-20 bg-[#EAE6DF]">
+        <div class="container mx-auto px-6 md:px-12">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-12">
+                <div class="reveal-text order-2 lg:order-1">
+                    <div class="bg-white p-8 shadow-lg">
+                        <svg viewBox="0 0 600 400" class="w-full h-auto">
+                            <!-- Outer walls -->
+                            <rect x="50" y="50" width="500" height="300" class="floor-plan-wall"/>
+                            
+                            <!-- Interior walls -->
+                            <line x1="200" y1="50" x2="200" y2="350" class="floor-plan-wall"/>
+                            <line x1="350" y1="50" x2="350" y2="350" class="floor-plan-wall"/>
+                            <line x1="50" y1="200" x2="200" y2="200" class="floor-plan-wall"/>
+                            <line x1="350" y1="200" x2="550" y2="200" class="floor-plan-wall"/>
+                            
+                            <!-- Windows -->
+                            <line x1="100" y1="50" x2="180" y2="50" class="floor-plan-window"/>
+                            <line x1="220" y1="50" x2="330" y2="50" class="floor-plan-window"/>
+                            <line x1="370" y1="50" x2="480" y2="50" class="floor-plan-window"/>
+                            <line x1="550" y1="100" x2="550" y2="180" class="floor-plan-window"/>
+                            <line x1="550" y1="220" x2="550" y2="300" class="floor-plan-window"/>
+                            
+                            <!-- Room labels -->
+                            <text x="125" y="125" text-anchor="middle" class="floor-plan-label">Hauptschlafzimmer</text>
+                            <text x="125" y="275" text-anchor="middle" class="floor-plan-label">Ankleide</text>
+                            <text x="275" y="200" text-anchor="middle" class="floor-plan-label" style="font-size: 12px; font-weight: bold;">Badezimmer</text>
+                            <text x="450" y="125" text-anchor="middle" class="floor-plan-label">Gästezimmer 1</text>
+                            <text x="450" y="275" text-anchor="middle" class="floor-plan-label">Gästezimmer 2</text>
+                            
+                            <!-- Dimensions -->
+                            <line x1="50" y1="380" x2="550" y2="380" class="floor-plan-dimension"/>
+                            <text x="300" y="395" text-anchor="middle" class="map-label">18.5 m</text>
+                        </svg>
+                    </div>
+                </div>
+                <div class="reveal-text order-1 lg:order-2">
+                    <h2 class="text-3xl md:text-4xl font-serif mb-6">Obergeschoss</h2>
+                    <p class="text-[#8C8C8C] font-light leading-relaxed mb-8">
+                        Das Obergeschoss beherbergt die privaten Räume. Das Hauptschlafzimmer mit Ankleide und en-suite Badezimmer bildet eine luxuriöse Rückzugsoase.
+                    </p>
+                    <div class="space-y-4 text-sm">
+                        <div class="flex justify-between border-b border-white pb-2">
+                            <span class="text-[#8C8C8C]">Hauptschlafzimmer</span>
+                            <span class="font-serif">45 m²</span>
+                        </div>
+                        <div class="flex justify-between border-b border-white pb-2">
+                            <span class="text-[#8C8C8C]">Ankleide</span>
+                            <span class="font-serif">20 m²</span>
+                        </div>
+                        <div class="flex justify-between border-b border-white pb-2">
+                            <span class="text-[#8C8C8C]">Badezimmer</span>
+                            <span class="font-serif">25 m²</span>
+                        </div>
+                        <div class="flex justify-between border-b border-white pb-2">
+                            <span class="text-[#8C8C8C]">Gästezimmer 1</span>
+                            <span class="font-serif">22 m²</span>
+                        </div>
+                        <div class="flex justify-between border-b border-white pb-2">
+                            <span class="text-[#8C8C8C]">Gästezimmer 2</span>
+                            <span class="font-serif">20 m²</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 8: SPECIFICATIONS -->
+    <section id="details" class="py-32 bg-[#F4F3EF] relative overflow-hidden">
+        <div class="absolute top-0 right-0 text-[20rem] font-serif text-[#EAE6DF] leading-none select-none pointer-events-none -mr-20 -mt-20 opacity-50 z-0">
+            08
+        </div>
+        <div class="container mx-auto px-6 md:px-12 relative z-10">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-16">
+                <div class="lg:col-span-4 reveal-text">
+                    <h2 class="text-3xl md:text-4xl font-serif mb-6">Die Spezifikationen</h2>
+                    <p class="text-[#8C8C8C] font-light leading-relaxed mb-8">
+                        Sorgfältig kuratierte Daten. Kein Raten, nur Präzision.
+                    </p>
+                    <div class="w-12 h-[1px] bg-[#1C1C1C]"></div>
+                </div>
+                <div class="lg:col-span-8">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-12">
+                        <div class="border-b border-[#1C1C1C] border-opacity-10 pb-6 reveal-text">
+                            <span class="text-xs uppercase tracking-[0.2em] text-[#8C8C8C] block mb-2">Lage</span>
+                            <span class="text-xl font-serif text-[#1C1C1C]">Grunewald, Berlin</span>
+                        </div>
+                        <div class="border-b border-[#1C1C1C] border-opacity-10 pb-6 reveal-text" style="transition-delay: 0.1s;">
+                            <span class="text-xs uppercase tracking-[0.2em] text-[#8C8C8C] block mb-2">Wohnfläche</span>
+                            <span class="text-xl font-serif text-[#1C1C1C]">450 m²</span>
+                        </div>
+                        <div class="border-b border-[#1C1C1C] border-opacity-10 pb-6 reveal-text" style="transition-delay: 0.2s;">
+                            <span class="text-xs uppercase tracking-[0.2em] text-[#8C8C8C] block mb-2">Grundstücksgröße</span>
+                            <span class="text-xl font-serif text-[#1C1C1C]">1.200 m²</span>
+                        </div>
+                        <div class="border-b border-[#1C1C1C] border-opacity-10 pb-6 reveal-text" style="transition-delay: 0.3s;">
+                            <span class="text-xs uppercase tracking-[0.2em] text-[#8C8C8C] block mb-2">Schlafzimmer</span>
+                            <span class="text-xl font-serif text-[#1C1C1C]">4 Suiten</span>
+                        </div>
+                        <div class="border-b border-[#1C1C1C] border-opacity-10 pb-6 reveal-text" style="transition-delay: 0.4s;">
+                            <span class="text-xs uppercase tracking-[0.2em] text-[#8C8C8C] block mb-2">Badezimmer</span>
+                            <span class="text-xl font-serif text-[#1C1C1C]">3 Vollbäder</span>
+                        </div>
+                        <div class="border-b border-[#1C1C1C] border-opacity-10 pb-6 reveal-text" style="transition-delay: 0.5s;">
+                            <span class="text-xs uppercase tracking-[0.2em] text-[#8C8C8C] block mb-2">Architekt</span>
+                            <span class="text-xl font-serif text-[#1C1C1C]">Von Brandt Studio</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 9: MATERIALS (New) -->
+    <section id="materials" class="py-32 bg-[#1C1C1C] text-[#F4F3EF]">
+        <div class="container mx-auto px-6 md:px-12">
+            <div class="text-center mb-16 reveal-text">
+                <h2 class="text-3xl md:text-4xl font-serif mb-4">Materialien & Ausstattung</h2>
+                <p class="text-[#8C8C8C] font-light max-w-2xl mx-auto">
+                    Jede Oberfläche wurde mit Bedacht gewählt, um eine Ästhetik von zeitloser Eleganz zu schaffen.
+                </p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                <div class="reveal-text text-center">
+                    <div class="w-full h-32 bg-[#D4CFC4] mb-4"></div>
+                    <h3 class="text-lg font-serif mb-2">Eichenparkett</h3>
+                    <p class="text-sm text-[#8C8C8C]">Geräucherte Eiche, handgehobelt</p>
+                </div>
+                <div class="reveal-text text-center" style="transition-delay: 0.1s;">
+                    <div class="w-full h-32 bg-[#C9B895] mb-4"></div>
+                    <h3 class="text-lg font-serif mb-2">Naturstein</h3>
+                    <p class="text-sm text-[#8C8C8C]">Carrara Marmor</p>
+                </div>
+                <div class="reveal-text text-center" style="transition-delay: 0.2s;">
+                    <div class="w-full h-32 bg-[#8B7355] mb-4"></div>
+                    <h3 class="text-lg font-serif mb-2">Messing</h3>
+                    <p class="text-sm text-[#8C8C8C]">Gebürstet, unlackiert</p>
+                </div>
+                <div class="reveal-text text-center" style="transition-delay: 0.3s;">
+                    <div class="w-full h-32 bg-[#4A5568] mb-4"></div>
+                    <h3 class="text-lg font-serif mb-2">Stahl</h3>
+                    <p class="text-sm text-[#8C8C8C]">Cortenstahl, wetterfest</p>
+                </div>
+            </div>
+            
+            <div class="mt-16 grid grid-cols-1 md:grid-cols-2 gap-8 reveal-text">
+                <div class="border border-[#F4F3EF] border-opacity-20 p-6">
+                    <h4 class="text-sm uppercase tracking-widest mb-4 text-[#B89B72]">Küche</h4>
+                    <ul class="text-sm text-[#8C8C8C] space-y-2">
+                        <li>• Bulthaup System 20</li>
+                        <li>• Gaggenau 400er Serie</li>
+                        <li>• Quooker Fusion Tap</li>
+                        <li>• Miele Einbaugeräte</li>
+                    </ul>
+                </div>
+                <div class="border border-[#F4F3EF] border-opacity-20 p-6">
+                    <h4 class="text-sm uppercase tracking-widest mb-4 text-[#B89B72]">Bäder</h4>
+                    <ul class="text-sm text-[#8C8C8C] space-y-2">
+                        <li>• Dornbracht Tara</li>
+                        <li>• Philippe Starck Badewanne</li>
+                        <li>• Unterflurheizung</li>
+                        <li>• Regenduschen</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 10: LIFESTYLE GALLERY -->
+    <section id="lifestyle" class="py-32 bg-[#1C1C1C] text-[#F4F3EF]">
+        <div class="container mx-auto px-6 md:px-12 mb-20">
+            <div class="flex flex-col md:flex-row justify-between items-end reveal-text">
+                <div>
+                    <h2 class="text-3xl md:text-5xl font-serif mb-4">Momente der Stille</h2>
+                    <p class="text-[#8C8C8C] font-light max-w-md">
+                        Eine Galerie der Möglichkeiten. Das Haus ist nur die Bühne; Ihr Leben ist die Aufführung.
+                    </p>
+                </div>
+                <div class="mt-6 md:mt-0">
+                    <span class="text-[#B89B72] text-xs tracking-[0.3em] uppercase">Private Kollektion</span>
+                </div>
+            </div>
+        </div>
+        <div class="container mx-auto px-6 md:px-12">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="md:row-span-2 h-[500px] md:h-auto overflow-hidden reveal-text group relative cursor-pointer">
+                    <img src="https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?q=80&w=1974&auto=format&fit=crop" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity duration-700" alt="Innendetail">
+                    <div class="absolute bottom-6 left-6 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+                        <span class="text-xs tracking-widest uppercase border-b border-[#B89B72] pb-1">Morgenlicht</span>
+                    </div>
+                </div>
+                <div class="h-[300px] overflow-hidden reveal-text group relative cursor-pointer" style="transition-delay: 0.1s;">
+                    <img src="https://images.unsplash.com/photo-1600585154526-990dced4db0d?q=80&w=1974&auto=format&fit=crop" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity duration-700" alt="Küche">
+                     <div class="absolute bottom-6 left-6 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+                        <span class="text-xs tracking-widest uppercase border-b border-[#B89B72] pb-1">Die kulinarische Bühne</span>
+                    </div>
+                </div>
+                <div class="h-[300px] overflow-hidden reveal-text group relative cursor-pointer" style="transition-delay: 0.2s;">
+                    <img src="https://images.unsplash.com/photo-1600210492493-0946911123ea?q=80&w=1974&auto=format&fit=crop" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity duration-700" alt="Textur">
+                     <div class="absolute bottom-6 left-6 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+                        <span class="text-xs tracking-widest uppercase border-b border-[#B89B72] pb-1">Materialität</span>
+                    </div>
+                </div>
+                <div class="md:col-span-2 h-[400px] overflow-hidden reveal-text group relative cursor-pointer" style="transition-delay: 0.3s;">
+                    <img src="https://images.unsplash.com/photo-1600607687644-c7171b42498f?q=80&w=2070&auto=format&fit=crop" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity duration-700" alt="Wohnzimmer">
+                     <div class="absolute bottom-6 left-6 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+                        <span class="text-xs tracking-widest uppercase border-b border-[#B89B72] pb-1">Gemeinschaftsraum</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 11: GARDEN & OUTDOOR (New) -->
+    <section id="garden" class="min-h-screen w-full flex items-center py-20 bg-[#F4F3EF]">
+        <div class="container mx-auto px-6 md:px-12">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+                <div class="reveal-text">
+                    <h2 class="text-3xl md:text-4xl font-serif mb-6">Garten & Outdoor</h2>
+                    <p class="text-[#8C8C8C] font-light leading-relaxed mb-8 text-lg">
+                        Der 1.200 m² große Garten wurde vom renommierten Landschaftsarchitekten Piet Oudolf entworfen. Eine Mischung aus einheimischen Stauden und geformten Hecken schafft Räume im Freien, die das ganze Jahr über faszinieren.
+                    </p>
+                    <div class="grid grid-cols-2 gap-6">
+                        <div>
+                            <h4 class="text-sm uppercase tracking-widest mb-2 text-[#B89B72]">Garten</h4>
+                            <ul class="text-sm text-[#8C8C8C] space-y-1">
+                                <li>• 1.200 m² Süd-West Garten</li>
+                                <li>• Japanischer Ahornbaum</li>
+                                <li>• Historische Eichen</li>
+                                <li>• Staudenbeete</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h4 class="text-sm uppercase tracking-widest mb-2 text-[#B89B72]">Outdoor</h4>
+                            <ul class="text-sm text-[#8C8C8C] space-y-1">
+                                <li>• 80 m² Terrasse</li>
+                                <li>• Outdoor-Küche</li>
+                                <li>• Feuerstelle</li>
+                                <li>• Privater Zugang zum Park</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="reveal-text map-container h-[500px] relative overflow-hidden">
+                    <svg viewBox="0 0 400 400" class="w-full h-full">
+                        <!-- Property boundary -->
+                        <rect x="20" y="20" width="360" height="360" fill="#E8E6E1" stroke="#1C1C1C" stroke-width="2"/>
+                        
+                        <!-- House -->
+                        <rect x="150" y="280" width="100" height="80" fill="#D4CFC4" stroke="#1C1C1C" stroke-width="2"/>
+                        
+                        <!-- Terraces -->
+                        <rect x="150" y="240" width="100" height="40" fill="#C9B895" opacity="0.6"/>
+                        
+                        <!-- Garden areas -->
+                        <ellipse cx="80" cy="150" rx="50" ry="70" fill="#C5D5CB" opacity="0.5"/>
+                        <ellipse cx="320" cy="150" rx="50" ry="70" fill="#C5D5CB" opacity="0.5"/>
+                        <ellipse cx="200" cy="100" rx="80" ry="60" fill="#C5D5CB" opacity="0.5"/>
+                        
+                        <!-- Path -->
+                        <path d="M 200 240 Q 200 180 200 100" stroke="#FFFFFF" stroke-width="8" fill="none" stroke-dasharray="5,5"/>
+                        
+                        <!-- Trees -->
+                        <circle cx="80" cy="80" r="15" fill="#8B9A7C"/>
+                        <circle cx="320" cy="80" r="15" fill="#8B9A7C"/>
+                        <circle cx="60" cy="200" r="12" fill="#8B9A7C"/>
+                        <circle cx="340" cy="200" r="12" fill="#8B9A7C"/>
+                        <circle cx="120" cy="120" r="10" fill="#A8B899"/>
+                        <circle cx="280" cy="120" r="10" fill="#A8B899"/>
+                        
+                        <!-- Labels -->
+                        <text x="200" y="325" text-anchor="middle" class="map-label" font-size="9">Haus</text>
+                        <text x="200" y="265" text-anchor="middle" class="map-label" font-size="8">Terrasse</text>
+                        <text x="80" y="160" text-anchor="middle" class="map-label" font-size="8">Staudengarten</text>
+                        <text x="320" y="160" text-anchor="middle" class="map-label" font-size="8">Rasenfläche</text>
+                        <text x="200" y="110" text-anchor="middle" class="map-label" font-size="8">Feuerstelle</text>
+                        
+                        <!-- North arrow -->
+                        <path d="M 350 350 L 350 320 M 350 320 L 340 335 M 350 320 L 360 335" stroke="#1C1C1C" stroke-width="1.5" fill="none"/>
+                        <text x="350" y="365" text-anchor="middle" class="map-label" font-size="8">N</text>
+                        
+                        <!-- Scale -->
+                        <line x1="30" y1="380" x2="80" y2="380" stroke="#1C1C1C" stroke-width="1"/>
+                        <line x1="30" y1="375" x2="30" y2="385" stroke="#1C1C1C" stroke-width="1"/>
+                        <line x1="80" y1="375" x2="80" y2="385" stroke="#1C1C1C" stroke-width="1"/>
+                        <text x="55" y="395" text-anchor="middle" class="map-label" font-size="8">10 m</text>
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 12: ARCHITECT PHILOSOPHY (New) -->
+    <section id="architect" class="py-32 bg-[#EAE6DF]">
+        <div class="container mx-auto px-6 md:px-12">
+            <div class="max-w-4xl mx-auto text-center reveal-text">
+                <h2 class="text-sm tracking-[0.3em] uppercase text-[#8C8C8C] mb-4">Der Architekt</h2>
+                <div class="divider-gold"></div>
+                <h3 class="text-3xl md:text-4xl font-serif mb-8">Von Brandt Studio</h3>
+                <p class="text-[#8C8C8C] font-light leading-relaxed mb-8 text-lg">
+                    Gegründet 2008, hat sich Von Brandt Studio einen Namen gemacht durch eine Architektur, die die Essenz des Wohnens neu definiert. Ihr Ansatz vereint skandinavische Einfachheit mit mitteleuropäischer Materialtiefe.
+                </p>
+                <div class="bg-white p-8 shadow-sm inline-block">
+                    <p class="text-[#1C1C1C] font-medium italic font-editorial text-xl max-w-2xl">
+                        "Wir entwerfen keine Häuser für die Kataloge, sondern für das Leben, das darin stattfinden wird. Die besten Räume sind diejenigen, die ihre Bewohner verändern, nicht umgekehrt."
+                    </p>
+                    <p class="text-[#B89B72] text-sm uppercase tracking-widest mt-4">— Prof. Markus von Brandt</p>
+                </div>
+                <div class="mt-12 grid grid-cols-3 gap-8 text-center">
+                    <div>
+                        <div class="text-3xl font-serif text-[#B89B72] mb-2">15+</div>
+                        <div class="text-xs uppercase tracking-widest text-[#8C8C8C]">Jahre Erfahrung</div>
+                    </div>
+                    <div>
+                        <div class="text-3xl font-serif text-[#B89B72] mb-2">40</div>
+                        <div class="text-xs uppercase tracking-widest text-[#8C8C8C]">Realisierte Projekte</div>
+                    </div>
+                    <div>
+                        <div class="text-3xl font-serif text-[#B89B72] mb-2">12</div>
+                        <div class="text-xs uppercase tracking-widest text-[#8C8C8C]">Architekturpreise</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 13: CLOSING -->
+    <section id="contact" class="min-h-[80vh] flex flex-col items-center justify-center bg-[#F4F3EF] text-center px-6 relative">
+        <div class="reveal-text max-w-2xl">
+            <div class="divider-gold mb-12"></div>
+            <h2 class="text-4xl md:text-6xl font-serif mb-8 leading-tight">
+                Wenn Sie bereit sind,<br>
+                <span class="italic font-editorial text-[#8C8C8C]">ist dies verfügbar.</span>
+            </h2>
+            <p class="text-[#8C8C8C] font-light mb-12 leading-relaxed">
+                Private Besichtigungen werden nach Ihren Wünschen durchgeführt.<br>
+                Keine offenen Türen. Keine Menschenmassen. Nur Sie und die Architektur.
+            </p>
+            <button class="group relative px-12 py-4 overflow-hidden bg-[#1C1C1C] text-[#F4F3EF] transition-all hover:bg-[#B89B72]">
+                <span class="relative z-10 text-xs font-bold tracking-[0.3em] uppercase">Private Besichtigung vereinbaren</span>
+            </button>
+            <div class="mt-24 pt-12 border-t border-[#1C1C1C] border-opacity-10 w-full max-w-lg mx-auto flex justify-between items-center text-[10px] tracking-[0.2em] uppercase text-[#8C8C8C]">
+                <span>Muster Alee</span>
+                <span>Est. 2024</span>
+                <span>Berlin</span>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // Remove Loader
+        window.addEventListener('load', () => {
+            const loader = document.getElementById('loader');
+            setTimeout(() => {
+                loader.style.opacity = '0';
+                setTimeout(() => {
+                    loader.style.display = 'none';
+                }, 800);
+            }, 1000);
+        });
+
+        // GSAP Scroll Animations
+        gsap.registerPlugin(ScrollTrigger);
+
+        // Parallax Hero Image
+        gsap.to("#hero-image", {
+            yPercent: 20,
+            ease: "none",
+            scrollTrigger: {
+                trigger: "#cover",
+                start: "top top",
+                end: "bottom top",
+                scrub: true
+            }, 
+        });
+
+        // Reveal Text Elements
+        const revealElements = document.querySelectorAll('.reveal-text');
+        revealElements.forEach(element => {
+            gsap.fromTo(element, 
+                { y: 50, opacity: 0 },
+                {
+                    y: 0,
+                    opacity: 1,
+                    duration: 1,
+                    ease: "power3.out",
+                    scrollTrigger: {
+                        trigger: element,
+                        start: "top 85%",
+                        toggleActions: "play none none reverse"
+                    }
+                }
+            );
+        });
+
+        // Navigation Dots Logic
+        const sections = document.querySelectorAll('section');
+        const navDots = document.querySelectorAll('.nav-dot');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                const sectionHeight = section.clientHeight;
+                if (pageYOffset >= (sectionTop - sectionHeight / 3)) {
+                    current = section.getAttribute('id');
+                }
+            });
+
+            navDots.forEach(dot => {
+                dot.classList.remove('active');
+                if (dot.getAttribute('data-target') === current) {
+                    dot.classList.add('active');
+                }
+            });
+        });
+
+        // Smooth Scroll for Anchors
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                document.querySelector(this.getAttribute('href')).scrollIntoView({
+                    behavior: 'smooth'
+                });
+            });
+        });
+    </script>
+</body>
+</html>
